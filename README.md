@@ -13,6 +13,8 @@
 * Lecture 11 - https://github.com/SergeiSa/Advanced-Control-2026/blob/main/SlidesRU/Qlearning.pdf
 * Lecture 12 - guest lecture
 * Lecture 13 - https://github.com/SergeiSa/Advanced-Control-2026/blob/main/SlidesRU/PolicyMethods.pdf
+* Lecture 14 - https://github.com/SergeiSa/Advanced-Control-2026/blob/main/SlidesRU/ConvexWalkingRobots.pdf
+* Lecture 15 - https://github.com/SergeiSa/Advanced-Control-2026/blob/main/SlidesRU/PerceptionWalkingRobot.pdf
 
 # Slides (EN):
 * Lecture 1 - https://github.com/SergeiSa/Advanced-Control-2026/tree/main/Slides/Control%20Theory%20Recap
@@ -28,6 +30,8 @@
 * Lecture 11 - https://github.com/SergeiSa/Advanced-Control-2026/tree/main/Slides/Q%20Learning
 * Lecture 12 - guest lecture
 * Lecture 13 - https://github.com/SergeiSa/Advanced-Control-2026/tree/main/Slides/Policy%20Methods
+* Lecture 14 - https://github.com/SergeiSa/Advanced-Control-2026/tree/main/Slides/Convex%20Control%20Walking%20Robots
+* Lecture 15 - https://github.com/SergeiSa/Advanced-Control-2026/tree/main/Slides/Walking%20Robot%20Perception
 
 # Reference material:
 
