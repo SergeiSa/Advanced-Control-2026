@@ -1,0 +1,377 @@
+\documentclass{beamer}
+
+\input{settings.tex}
+\usetikzlibrary{shapes.geometric, decorations.markings, positioning, patterns, calc, arrows.meta}
+
+
+\subtitle{Advanced Control}
+\author{by Sergei Savin}
+\centering
+\date{\mydate}
+
+
+
+\title{Walking Robots: Perception}
+\begin{document}
+\maketitle
+
+
+
+
+\begin{frame}{Walking robot Unitree Go 2}
+	
+% TODO: \usepackage{graphicx} required
+\begin{figure}
+	\centering
+	\includegraphics[width=0.6\linewidth]{stairs}
+	\caption{}
+	\label{fig:stairs}
+\end{figure}
+
+	
+	
+\end{frame}
+
+
+
+
+
+\begin{frame}{What the robot wants to know}
+	\begin{flushleft}
+		
+		To function, a walking robot needs information:
+		
+		\begin{itemize}
+			\item About its joints (for feedback control).
+			\item About its body and legs (for balance).
+			\item About the ground and obstacles (for walking).
+			\item About the surrounding area and the map (to reach its destination).
+		\end{itemize}
+		
+		\vspace{0.3cm}
+		
+		The robot obtains these types of information using
+		different sensors and estimation methods.
+		
+	\end{flushleft}
+\end{frame}
+
+
+
+
+\begin{frame}{What the robot knows about its joints}
+	\begin{flushleft}
+		
+		A walking robot has actuated joints, typically with
+		an electric motor at each joint.
+		
+		\vspace{0.2cm}
+		
+		We can measure the motor shaft orientations and use
+		the robot's kinematic model to recover the joint orientations.
+		
+		\vspace{0.2cm}
+		
+		The same applies to joint velocities.
+		
+		\vspace{0.3cm}
+		
+		These measurements are typically:
+		
+		\begin{itemize}
+			\item Available at a high frequency.
+			\item Relatively accurate.
+			\item Directly usable for feedback control.
+		\end{itemize}
+		
+	\end{flushleft}
+\end{frame}
+
+
+\begin{frame}{What the robot knows about its body}
+	\begin{flushleft}
+		
+		The robot is equipped with an Inertial Measurement Unit (IMU).
+		
+		\vspace{0.2cm}
+		
+		An IMU measures angular velocity and linear acceleration.
+		Using these measurements, we can estimate:
+		
+		\begin{itemize}
+			\item The orientation of the robot's body.
+			\item The angular velocity of the robot's body.
+		\end{itemize}
+		
+		\vspace{0.3cm}
+		
+		However:
+		
+		\begin{itemize}
+			\item These estimates are less accurate than joint position measurements.
+			\item We cannot directly measure the position of the body.
+			\item We cannot directly measure its yaw angle using a typical
+			IMU without additional reference information.
+		\end{itemize}
+		
+	\end{flushleft}
+\end{frame}
+
+\begin{frame}{What the robot knows about its body}
+	\begin{flushleft}
+		
+		The robot is equipped with an Inertial Measurement Unit (IMU).
+		
+		\vspace{0.2cm}
+		
+		An IMU measures angular velocity and linear acceleration.
+		Using these measurements, we can estimate:
+		
+		\begin{itemize}
+			\item The orientation of the robot's body.
+			\item The angular velocity of the robot's body.
+		\end{itemize}
+		
+		\vspace{0.3cm}
+		
+		However:
+		
+		\begin{itemize}
+			\item These estimates are less accurate than joint position measurements.
+			\item We cannot directly measure the position of the body.
+			\item We cannot directly measure its yaw angle using a typical
+			IMU without additional reference information.
+		\end{itemize}
+		
+	\end{flushleft}
+\end{frame}
+
+
+
+
+
+\begin{frame}{What the robot knows about its feet}
+	\begin{flushleft}
+		
+		The robot needs to know whether its feet are in contact
+		with the ground.
+		
+		\vspace{0.2cm}
+		
+		One possibility is to equip the feet with contact sensors
+		that directly detect ground contact.
+		
+		\vspace{0.3cm}
+		
+		Alternatively, contact can often be estimated using
+		joint torque measurements:
+		
+		\begin{itemize}
+			\item When a leg supports the robot, its motors must
+			produce torques to counteract the external forces.
+			\item When the same leg is in the air, the required
+			torques are typically different.
+		\end{itemize}
+		
+		\vspace{0.2cm}
+		
+		Thus, joint torque measurements can provide indirect
+		information about ground contact.
+		
+	\end{flushleft}
+\end{frame}
+
+
+\begin{frame}{Walking robot Unitree Go 2}
+	
+	% TODO: \usepackage{graphicx} required
+	\begin{figure}
+		\centering
+		\includegraphics[width=0.6\linewidth]{unitreego}
+		\caption{}
+		\label{fig:unitreego}
+	\end{figure}
+	
+	
+\end{frame}
+
+
+\begin{frame}{Feet information $\rightarrow$ body information}
+	\begin{flushleft}
+		
+		Knowing that a foot is in contact with the ground
+		provides additional information about the robot's body.
+		
+		\vspace{0.2cm}
+		
+		For example, when a foot is stationary on the ground,
+		its velocity is approximately zero:
+		
+		\[
+		\bo{v}_{\text{foot}} \approx 0.
+		\]
+		
+		\vspace{0.2cm}
+		
+		Using the robot's kinematic model and measured joint
+		velocities, we can relate foot velocity to body velocity.
+		
+		\vspace{0.2cm}
+		
+		Consequently:
+		
+		\begin{itemize}
+			\item Knowing the foot velocity allows us to estimate
+			the velocity of the corresponding hip.
+			\item Knowing the hip velocity provides information
+			about the velocity of the robot's body.
+		\end{itemize}
+		
+		\vspace{0.2cm}
+		
+		Contact information therefore helps estimate quantities
+		that are not directly measured by the sensors.
+		
+	\end{flushleft}
+\end{frame}
+
+
+\begin{frame}{State estimation, 1}
+	\begin{flushleft}
+		
+		Instead of directly using individual sensor measurements,
+		we feed them into a \textit{state estimator}.
+		
+		\vspace{0.1cm}
+		
+		There are different types of state estimators:
+		filters, sensor fusion algorithms, observers, and Kalman filters.
+		
+		\vspace{0.1cm}
+		
+		Observers (including Kalman filters) work in a way
+		similar to controllers:
+		
+		\begin{itemize}
+			\item Instead of a control error, they use an estimation
+			error: the difference between the predicted measurements
+			and the actual sensor readings.
+			\item Instead of issuing control actions, they apply
+			corrections to the estimated state.
+		\end{itemize}
+		
+		
+	\end{flushleft}
+\end{frame}
+
+
+
+\begin{frame}{State estimation, 2}
+	\begin{flushleft}
+		
+			Some important variations:
+			
+			\begin{itemize}
+				\item Kalman filter: accounts for process disturbances
+				and measurement noise.
+				\item Extended Kalman Filter (EKF): extends the Kalman
+				filter to nonlinear systems using local linearization.
+				\item Invariant EKF: exploits Lie group structure to obtain
+				more favorable estimation error dynamics, often improving
+				robustness to initialization errors.
+			\end{itemize}
+	
+	\end{flushleft}
+\end{frame}
+
+
+\begin{frame}{What the robot knows about the ground and obstacles}
+	\begin{flushleft}
+		
+		Walking robots are usually equipped with cameras.
+		For autonomous operation, they are often equipped with LiDARs.
+		
+		\vspace{0.2cm}
+		
+		A LiDAR reconstructs the 3D geometry of the surroundings
+		by scanning the environment using laser beams.
+		
+		\vspace{0.3cm}
+		
+		LiDAR works exceptionally well for robot cars.
+		For walking robots, however, there is an additional challenge:
+		
+		\begin{itemize}
+			\item The robot's body is constantly moving.
+			\item Consequently, the LiDAR moves and changes its orientation.
+			\item Measurements taken at different moments correspond
+			to different sensor positions and orientations.
+		\end{itemize}
+		
+		\vspace{0.2cm}
+		
+		This makes reconstruction of a coherent 3D map more difficult.
+		
+	\end{flushleft}
+\end{frame}
+
+
+\begin{frame}{LiDAR map}
+	
+% TODO: \usepackage{graphicx} required
+\begin{figure}
+	\centering
+	\includegraphics[width=0.9\linewidth]{lidar2}
+	\label{fig:lidar2}
+\end{figure}
+
+	
+	
+\end{frame}
+
+
+\begin{frame}{What the robot knows about the map}
+	\begin{flushleft}
+		
+		The robot can be given a map of its surroundings.
+		However, in many applications, such a map is not available.
+		
+		\vspace{0.2cm}
+		
+		The robot must then solve two related problems:
+		
+		\begin{itemize}
+			\item Construct a map of the environment.
+			\item Estimate its own position and orientation within this map.
+		\end{itemize}
+		
+		\vspace{0.2cm}
+		
+		This is known as \textit{Simultaneous Localization and Mapping (SLAM)}.
+		
+		\vspace{0.3cm}
+		
+		Additional sensors can help with localization:
+		
+		\begin{itemize}
+			\item GPS provides information about global position,
+			but its accuracy is often limited and reception can
+			be poor or unavailable indoors.
+			\item A magnetometer measures the local magnetic field
+			and can provide information about heading. However,
+			nearby metal structures and other magnetic disturbances
+			can affect its measurements.
+		\end{itemize}
+		
+	\end{flushleft}
+\end{frame}
+
+
+\myqrframe
+
+
+
+
+
+
+\end{document}

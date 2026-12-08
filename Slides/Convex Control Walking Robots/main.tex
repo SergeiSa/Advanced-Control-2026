@@ -1,0 +1,403 @@
+\documentclass{beamer}
+
+\input{settings.tex}
+\usetikzlibrary{shapes.geometric, decorations.markings, positioning, patterns, calc, arrows.meta}
+
+
+\subtitle{Advanced Control}
+\author{by Sergei Savin}
+\centering
+\date{\mydate}
+
+
+
+\title{Walking Robots: Convex Control}
+\begin{document}
+\maketitle
+
+
+\begin{frame}{The Challenge}
+	\begin{flushleft}
+		Unlike simpler dynamical systems, which can be described by equations of the form
+		\[
+		\dot{x}=f(x,u),
+		\]
+		walking robots experience \textbf{contact interactions}.
+		
+		\bigskip
+		
+		The dynamics of walking robots can be described schematically as
+		\[
+		\begin{cases}
+			\dot{x}=f(x,u),\\
+			g(x)\geq 0,
+		\end{cases}
+		\]
+		where $g(x)\geq 0$ represents unilateral contact constraints.
+		
+		\bigskip
+		
+		These constraints have two important properties:
+		
+		\begin{enumerate}
+			\item Their form and number change over time, depending on which parts of the robot are in contact with the ground.
+			
+			\item Even in simple cases, they depend on the current state of the robot. For example, the constraint ``left leg on the ground'' is different from the constraint ``right leg on the ground''.
+		\end{enumerate}
+	\end{flushleft}
+\end{frame}
+
+\begin{frame}{Layers of Control and Planning}
+	\begin{flushleft}
+		One way of dealing with this complexity is to split the problem into several subproblems, which are individually simpler.
+		
+		\bigskip
+		
+		A popular approach is to separate:
+		
+		\begin{enumerate}
+			\item \textbf{Footstep location planner} --- determines where the robot should place its feet in order to track the desired velocity.
+			
+			\bigskip
+			
+			\item \textbf{Reaction force planner} --- determines the ground reaction forces required to execute the footstep plan.
+			
+			\bigskip
+			
+			\item \textbf{Torque optimization} --- determines the joint torques required to generate the desired reaction forces.
+		\end{enumerate}
+	\end{flushleft}
+\end{frame}
+
+\begin{frame}{Raibert's Footstep Planner (1)}
+	\begin{flushleft}
+		A common way to relate the desired velocity to the next foot position is through \textbf{Raibert's heuristic}.
+		
+		\bigskip
+		
+		It is based on two simple ideas:
+		
+		\begin{enumerate}
+			\item If we walk at the correct speed, the foot should start and end the stance phase symmetrically with respect to the hip.
+			
+			\medskip
+			
+			If the foot is a distance $d$ ahead of the hip at the beginning of the stance phase, it should be a distance $d$ behind the hip at the end.
+			
+			\bigskip
+			
+			\item If we are moving too slowly, we should place the foot closer to the hip, allowing the robot to tip forward and accelerate.
+			
+			\medskip
+			
+			If we are moving too fast, we should place the foot further ahead of the hip, allowing the robot to brake.
+		\end{enumerate}
+	\end{flushleft}
+\end{frame}
+
+\begin{frame}{Raibert's Footstep Planner (2)}
+	\begin{flushleft}
+		Consider the motion of a leg, which we call leg A:
+		
+		\begin{itemize}
+			\item At time $t_1$, leg A initiates a stance phase.
+			
+			\item At time $t_2$, leg A finishes the stance phase and starts swinging.
+			
+			\item At time $t_3$, leg A finishes the swing phase, touches the ground, and starts the next stance phase.
+		\end{itemize}
+		
+		\medskip
+		
+		We define
+		\[
+		t_2=t_1+T_{\mathrm{stance}},
+		\qquad
+		t_3=t_2+T_{\mathrm{swing}}.
+		\]
+		
+		\medskip
+		
+		Let $p_{\mathrm{hip}}(t)$ denote the hip position projected onto the supporting surface, and let $v$ and $v_{\mathrm{ref}}$ denote the actual and desired robot velocities.
+		
+		\medskip
+		
+		The next footstep position is computed as
+		\[
+		\boxed{
+			p^*
+			=
+			p_{\mathrm{hip}}(t_3)
+			+
+			\frac{T_{\mathrm{stance}}}{2}v_{\mathrm{ref}}
+			+
+			k(v-v_{\mathrm{ref}})
+		}
+		\]
+	\end{flushleft}
+\end{frame}
+
+\begin{frame}{Raibert's Footstep Planner (3)}
+	\begin{flushleft}
+		Recall the footstep placement formula:
+		\[
+		p^*
+		=
+		p_{\mathrm{hip}}(t_3)
+		+
+		\frac{T_{\mathrm{stance}}}{2}v_{\mathrm{ref}}
+		+
+		k(v-v_{\mathrm{ref}}).
+		\]
+		
+		\medskip
+		
+		The first term, $p_{\mathrm{hip}}(t_3)$, is the future hip position. Since we compute $p^*$ at time $t_2$, we need to estimate it.
+		
+		\medskip
+		
+		Two popular approximations are:
+		\[
+		\begin{aligned}
+			p_{\mathrm{hip}}(t_3)
+			&\approx p_{\mathrm{hip}}(t_2),
+			\\[6pt]
+			p_{\mathrm{hip}}(t_3)
+			&\approx p_{\mathrm{hip}}(t_2)
+			+
+			v_{\mathrm{ref}}T_{\mathrm{swing}}.
+		\end{aligned}
+		\]
+		The first assumes a sufficiently short swing phase, while the second assumes approximately constant velocity during the swing phase.
+		
+		\medskip
+		
+		The last term, $k(v-v_{\mathrm{ref}})$, adjusts the stride length:
+		\begin{itemize}
+			\item If $v>v_{\mathrm{ref}}$, the foot is placed further ahead to brake.
+			\item If $v<v_{\mathrm{ref}}$, the foot is placed closer to the hip to accelerate.
+		\end{itemize}
+	\end{flushleft}
+\end{frame}
+
+\begin{frame}{Raibert's Footstep Planner (4)}
+	\begin{flushleft}
+		Let us assume that the robot maintains the desired velocity:
+		\[
+		v=v_{\mathrm{ref}}.
+		\]
+		
+		
+		The footstep placement formula becomes
+		\[
+		p^*
+		=
+		p_{\mathrm{hip}}(t_3)
+		+
+		\frac{T_{\mathrm{stance}}}{2}v_{\mathrm{ref}}.
+		\]
+		
+		Define
+		\[
+		d=\frac{T_{\mathrm{stance}}}{2}v_{\mathrm{ref}}.
+		\]
+		
+		Then, at touchdown, the foot is placed a distance $d$ ahead of the hip.
+		
+		\medskip
+		
+		Assuming constant velocity during the stance phase:
+		
+		\begin{enumerate}
+			\item After $T_{\mathrm{stance}}/2$ seconds, the hip reaches the foot position.
+			
+			\item After $T_{\mathrm{stance}}$ seconds, the hip is a distance $d$ ahead of the foot.
+		\end{enumerate}
+		
+		
+		Thus, at the correct walking speed, the foot starts and ends the stance phase symmetrically with respect to the hip.
+	\end{flushleft}
+\end{frame}
+
+
+\begin{frame}{Reaction Forces}
+	\begin{flushleft}
+		In order to move, a walking robot must rely on external forces.
+		
+		\bigskip
+		
+		The only external forces we consider are:
+		\begin{itemize}
+			\item Gravity.
+			\item Reaction forces from the ground.
+		\end{itemize}
+		
+		\bigskip
+		
+		Reaction forces arise at the points of contact between the robot and the ground. They have two important properties:
+		
+		\begin{enumerate}
+			\item \textbf{Unilateral contact:} the ground can push the robot, but cannot pull it. Therefore, the normal component of the reaction force must be nonnegative:
+			\[
+			f_z\geq 0.
+			\]
+			
+			\item \textbf{Friction:} to prevent the foot from slipping, we limit the tangential component of the reaction force relative to its normal component:
+			\[
+			\sqrt{f_x^2+f_y^2}\leq \mu f_z,
+			\]
+			where $\mu$ is the friction coefficient.
+		\end{enumerate}
+	\end{flushleft}
+\end{frame}
+
+
+\begin{frame}{Convex MPC (1)}
+	\begin{flushleft}
+		We first use the Raibert planner to predict a sequence of future footstep locations.
+		
+		\bigskip
+		
+		Then, we simplify the robot model by considering the robot as a single rigid body.
+		
+		\bigskip
+		
+		Let:
+		\begin{itemize}
+			\item $x_i$ be the robot state (position and velocity) at time $\tau_i$.
+			\item $f_i$ be the vector of all ground reaction forces at the same time.
+		\end{itemize}
+		
+		
+	\end{flushleft}
+\end{frame}
+
+
+\begin{frame}{Convex MPC (2)}
+	\begin{flushleft}
+		
+		
+		Using a simplified linear model, we can formulate the following MPC problem:
+		\[
+		\begin{aligned}
+			\min_{\{x_i,f_i\}}
+			\quad &
+			\sum_{i=0}^{N-1}
+			\left(
+			\|x_i-x_i^{\mathrm{ref}}\|_Q^2
+			+
+			\|f_i\|_R^2
+			\right)
+			\\[4pt]
+			\text{subject to}
+			\quad &
+			x_{i+1}=A_i x_i+B_i f_i,
+			\\
+			&
+			G_i x_i+D_i f_i\leq h_i,
+			\\
+			&
+			f_{i,z}^{(j)}\geq 0,
+			\\
+			&
+			x_0=x_{\mathrm{measured}}.
+		\end{aligned}
+		\]
+		
+		Here, the matrices $A_i$ and $B_i$ describe the simplified robot dynamics, while the inequalities encode physical and contact constraints.
+		
+		\bigskip
+		
+		The optimization gives us the desired robot motion and the corresponding reaction forces.
+	\end{flushleft}
+\end{frame}
+
+
+\begin{frame}{Finding Joint Torques (1)}
+	\begin{flushleft}
+		
+		{\small
+		So far, we have planned the desired motion and the corresponding ground reaction forces using a simplified robot model.
+		
+		\medskip
+		
+		However, the actual robot dynamics are governed by the equations
+		\[
+		H(q)\ddot q+c(q,\dot q)
+		=
+		Su+J(q)^T f,
+		\]
+		where:
+		\begin{itemize}
+			\item $q$ --- generalized coordinates describing the robot configuration.
+			\item $H(q)$ --- inertia matrix, describing the robot's resistance to acceleration.
+			\item $c(q,\dot q)$ --- Coriolis, centrifugal and gravity terms.
+			\item $u$ --- joint torques generated by the actuators.
+			\item $S$ --- actuation selection matrix, mapping joint torques to generalized forces.
+			\item $J(q)$ --- contact Jacobian, describing how the contact point velocities depend on joint velocities.
+			\item $f$ --- ground reaction forces.
+		\end{itemize}
+		
+
+	}
+	\end{flushleft}
+\end{frame}
+
+\begin{frame}{Finding Joint Torques (2)}
+	\begin{flushleft}
+		We can formulate the torque optimization as a quadratic program:
+		
+		\[
+		\begin{aligned}
+			\min_{u,\delta_a,\delta_f}
+			\quad &
+			w_1\|\delta_a\|^2
+			+
+			w_2\|u\|^2
+			+
+			w_3\|\delta_f\|^2
+			\\[6pt]
+			\text{subject to}
+			\quad &
+			H(a_{\mathrm{ref}}+\delta_a)+c
+			\\
+			&
+			\qquad =
+			Su+J^T(f_{\mathrm{ref}}+\delta_f),
+			\\[4pt]
+			&
+			f_{\mathrm{ref},z}^{(j)}
+			+
+			\delta_{f,z}^{(j)}
+			\geq 0.
+		\end{aligned}
+		\]
+		
+		\medskip
+		
+		Here:
+		\begin{itemize}
+			\item $a_{\mathrm{ref}}$ and $f_{\mathrm{ref}}$ are the reference accelerations and reaction forces from the previous planning stage.
+			
+			\item $\delta_a$ is a correction to the reference acceleration.
+			
+			\item $\delta_f$ is a correction to the reference reaction forces.
+			
+			\item $u$ is the vector of joint torques to be generated by the robot.
+		\end{itemize}
+		
+		
+	\end{flushleft}
+\end{frame}
+
+
+
+
+\myqrframe
+
+
+
+
+
+
+\end{document}

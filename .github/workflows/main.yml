@@ -89,7 +89,17 @@ jobs:
           root_file: main.tex
           working_directory: SlidesRU/PolicyMethods/
 
+      - name: Compile LaTeX document ConvexWalkingRobots
+        uses: xu-cheng/latex-action@v4
+        with:
+          root_file: main.tex
+          working_directory: SlidesRU/ConvexWalkingRobots/
 
+      - name: Compile LaTeX document PerceptionWalkingRobot
+        uses: xu-cheng/latex-action@v4
+        with:
+          root_file: main.tex
+          working_directory: SlidesRU/PerceptionWalkingRobot/
 
 
 
@@ -166,6 +176,20 @@ jobs:
           name: PolicyMethods.pdf
           path: SlidesRU/PolicyMethods/main.pdf
 
+      - name: Save ConvexWalkingRobots artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: ConvexWalkingRobots.pdf
+          path: SlidesRU/ConvexWalkingRobots/main.pdf
+
+      - name: Save PerceptionWalkingRobot artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: PerceptionWalkingRobot.pdf
+          path: SlidesRU/PerceptionWalkingRobot/main.pdf
+
+
+
 
 
       - name: Update compiled PDFs in git repository
@@ -183,6 +207,8 @@ jobs:
           mv SlidesRU/StochasticBellman/main.pdf SlidesRU/StochasticBellman.pdf
           mv SlidesRU/Qlearning/main.pdf SlidesRU/Qlearning.pdf
           mv SlidesRU/PolicyMethods/main.pdf SlidesRU/PolicyMethods.pdf
+          mv SlidesRU/ConvexWalkingRobots/main.pdf SlidesRU/ConvexWalkingRobots.pdf
+          mv SlidesRU/PerceptionWalkingRobot/main.pdf SlidesRU/PerceptionWalkingRobot.pdf
 
 
 
@@ -200,6 +226,8 @@ jobs:
           git add SlidesRU/StochasticBellman.pdf
           git add SlidesRU/Qlearning.pdf
           git add SlidesRU/PolicyMethods.pdf
+          git add SlidesRU/ConvexWalkingRobots.pdf
+          git add SlidesRU/PerceptionWalkingRobot.pdf
 
 
 
